@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Camera App</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+<style>
+  body {
+    margin: 50px;
+  }
+
+  footer {
+    color: rgb(210, 204, 204);
+    margin: 20px;
+    padding: 7px 0;
+    text-align: center;
+    font-size: 0.8em;
+}
+
+/* Modal styles */
+.modal {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.5);
+  justify-content: center;
+  align-items: center;
+  z-index: 1050;
+}
+.modal-backdrop {
+  z-index: 1040;
+}
+
+.modal.active {
+  display: flex;
+}
+
+.modal-content {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  width: 300px;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+  text-align: center;
+}
+
+.modal-content h5 {
+  margin-bottom: 20px;
+}
+
+.modal-content label {
+  display: block;
+  margin-bottom: 5px;
+  text-align: left;
+}
+
+.modal-content input,
+.modal-content select {
+  width: 100%;
+  padding: 10px;
+  margin-bottom: 15px;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+}
+
+
+.main-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0rem;
+    border: 1px solid gray;
+    box-shadow: 0px 4px 10px rgba(0, 0, 0, 0.5);
+}
+
+/* Configuration icon styles */
+    .icon-button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      padding: 10px;
+      margin-left: 1rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon {
+      width: 14px;
+      height: 14px;
+    }
+
+#record-btn {
+    position: absolute;
+    background-color: #cfe2ff;
+    border-color: #cfe2ff;
+    color: #000;
+    top: 10px;
+    right: 10px;
+    z-index: 10;
+}
+.flex-container {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background-color: #d6d9de;
+    align-items: center;
+    height: 100%;
+    width: 100%;
+    padding: 1rem;
+    overflow: hidden;
+}
+.video-placeholder {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 70%;
+    height: calc(100vh - 150px);
+    background-size: cover;
+    background-color: #000000;
+    border-radius: 10px;
+    overflow: hidden;
+}
+#video {
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 20px;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    max-width: 100%;
+    max-height: 100%;
+    border-radius: 10px;
+    pointer-events: none;
+}
+#roi-box {
+    position: absolute;
+    border: 2px dashed #007bff;
+    background-color: rgba(0, 123, 255, 0.1);
+    display: none;
+    pointer-events: none;
+    z-index: 10;
+}
+
+</style>
+</head>
+<body>
+<div class="main-container">
+<!-- Header -->
+<header class="container-fluid text-white py-3" style="background-color: #000943;">
+    <div class="row align-items-center">
+        <div class="col-auto">
+            <img src="https://i.ibb.co/q9tdhtx/qualyco.png" alt="Qualyco Logo" class="img-fluid" style="max-height: 45px; margin-right: 1rem;">
+        </div>
+        <div class="col-auto border-end border-primary" style="height: 45px; margin-right: 1rem; border-color: #0000FF;"></div>
+        <div class="col">
+            <h2 class="mb-0">Camera App</h2>
+        </div>
+        <div class="col-auto">
+            <select class="form-select form-select-sm" aria-label="Select camera">
+                <option selected>Select camera</option>
+                <option value="0">Camera 0</option>
+            </select>
+        </div>
+        <div class="col-auto">
+          <button class="icon-button" id="configIcon">
+            <i class="fa-solid fa-gear fa-sm" style="color: #2f77f4;"></i>
+          </button>
+        </div>
+    </div>
+</header>
+
+ <!-- Modal -->
+ <div class="modal" id="configModal" tabindex="-1" role="dialog" aria-labelledby="configModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered" role="document">
+      <div class="modal-content">
+          <div class="modal-header">
+              <h5 class="modal-title" id="configModalLabel">Video Settings</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+          </div>
+          <div class="modal-body">
+              <label for="videoName">Video Name</label>
+              <input type="text" id="videoName" placeholder="Enter video name" />
+              <label for="videoFormat">Video Format</label>
+              <select id="videoFormat">
+                  <option value="mp4">MP4</option>
+                  <option value="webm">WEBM</option>
+                  <option value="mkv">MKV</option>
+              </select>
+          </div>
+          <div class="modal-footer">
+              <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+              <button type="button" class="btn btn-sm btn-primary" id="saveSettingsBtn">Save</button>
+          </div>
+      </div>
+  </div>
+</div>
+
+<div class="container-fluid bg-primary text-white py-2">
+    <button id="select-roi-btn" type="button" class="btn btn-light btn-sm">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search-heart" viewBox="0 0 16 16">
+            <path d="M6.5 4.482c1.664-1.673 5.825 1.254 0 5.018-5.825-3.764-1.664-6.69 0-5.018"/>
+            <path d="M13 6.5a6.47 6.47 0 0 1-1.258 3.844q.06.044.115.098l3.85 3.85a1 1 0 0 1-1.414 1.415l-3.85-3.85a1 1 0 0 1-.1-.115h.002A6.5 6.5 0 1 1 13 6.5M6.5 12a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11"/>
+        </svg>
+        <span class="ms-2">Select ROI</span>
+    </button>
+    <div id="roi-box" class="position-absolute border border-primary rounded" style="display: none;"></div>
+</div>
+
+<div class="container-fluid bg-secondary text-white py-2">
+    <div class="d-flex justify-content-end align-items-center">
+        <div class="form-check me-3">
+            <input class="form-check-input" type="radio" name="exposure" id="autoExposure" checked>
+            <label class="form-check-label" for="autoExposure">Auto Exposure</label>
+        </div>
+        <div class="form-check me-3">
+            <input class="form-check-input" type="radio" name="exposure" id="manualExposure">
+            <label class="form-check-label" for="manualExposure">Manual Exposure</label>
+        </div>
+        <input type="range" id="exposureSlider" class="form-range" style="width: 200px;" min="0" max="100" value="50" disabled>
+    </div>
+</div>
+
+<div class="flex-container">
+    <div class="video-placeholder">
+        <video id="video-stream" autoplay muted></video>
+        <button id="record-btn" class="btn btn-primary">Start Recording</button>
+        <div id="roi-selection" class="border border-primary rounded position-absolute" style="display: none;"></div>
+    </div>
+</div>
+</div>
+<!-- Footer -->
+<footer>
+    Camera App-ver-0.1 Copyright-Qualyco © 2024
+</footer>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Camera Selection
+        const cameraSelect = document.getElementById('select-camera');
+        cameraSelect.addEventListener('change', function() {
+          console.log('Selected camera:', this.value);
+          // Add camera selection logic here
+      });
+    })
+    
+   // JavaScript to Enable/Disable Slider
+   const autoExposure = document.getElementById("autoExposure");
+   const manualExposure = document.getElementById("manualExposure");
+   const exposureSlider = document.getElementById("exposureSlider");
+  
+   autoExposure.addEventListener("change", () => {
+      exposureSlider.disabled = autoExposure.checked;
+   });
+  
+   manualExposure.addEventListener("change", () => {
+      exposureSlider.disabled = autoExposure.checked;
+   });
+  
+  
+      const video = document.getElementById('video-stream');
+      const recordBtn = document.getElementById('record-btn');
+      let mediaRecorder;
+      let isRecording = false;
+      let recordedChunks = [];
+    
+      async function startCamera() {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          video.srcObject = stream;
+    
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = (event) => {
+            if (event.data.size > 0) {
+              recordedChunks.push(event.data);
+            }
+          };
+          mediaRecorder.onstop = () => {
+              const blob = new Blob(recordedChunks, { type: 'video/webm' });
+              recordedChunks = [];
+              const url = URL.createObjectURL(blob);
+      
+              // Trigger video download
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = 'recorded-video.webm';
+              a.click();
+            };
+          } catch (error) {
+            console.error('Error accessing the camera:', error);
+          }
+        }
+      
+        recordBtn.addEventListener('click', () => {
+          if (!isRecording) {
+            mediaRecorder.start();
+            recordBtn.textContent = 'Stop Recording';
+            recordBtn.classList.replace('btn-primary', 'btn-danger');
+      } else {
+        mediaRecorder.stop();
+        recordBtn.textContent = 'Start Recording';
+        recordBtn.classList.replace('btn-danger', 'btn-primary');
+      }
+      isRecording = !isRecording;
+    });
+    
+     // Get elements
+     document.addEventListener('DOMContentLoaded', function () {
+      const configModal = new bootstrap.Modal(document.getElementById('configModal'));
+      const configIcon = document.getElementById('configIcon');
+      const saveSettingsBtn = document.getElementById('saveSettingsBtn');
+  
+      // Open modal
+      configIcon.addEventListener('click', () => {
+          configModal.show();
+      });
+  
+      // Save settings
+      saveSettingsBtn.addEventListener('click', async () => {
+          const videoName = document.getElementById('videoName').value.trim();
+          const videoFormat = document.getElementById('videoFormat').value;
+  
+          if (!videoName) {
+              alert('Please enter a video name!');
+              return;
+          }
+  
+          const settings = { name: videoName, format: videoFormat };
+  
+          try {
+              const response = await fetch('/save-settings', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify(settings),
+              });
+  
+              if (response.ok) {
+                  alert('Settings saved successfully!');
+                  configModal.hide();
+              } else {
+                  alert('Failed to save settings on the server.');
+              }
+          } catch (error) {
+              console.error('Error saving settings:', error);
+              alert('An error occurred while saving settings.');
+          }
+      });
+  });
+  
+     //roi
+    document.addEventListener('DOMContentLoaded', function () {
+      const videoPlaceholder = document.querySelector('.video-placeholder');
+      const roiBox = document.getElementById('roi-box');
+      const selectRoiBtn = document.getElementById('select-roi-btn');
+  
+      let isSelecting = false;
+      let startX, startY;
+  
+      selectRoiBtn.addEventListener('click', () => {
+        selectRoiBtn.classList.toggle('active');
+        roiBox.style.display = 'none';
+        isSelecting = false;
+        if (selectRoiBtn.classList.contains('active')) {
+          alert('Click and drag on the video to select an ROI.');
+        }
+      });
+  
+      videoPlaceholder.addEventListener('mousedown', (event) => {
+        if (!selectRoiBtn.classList.contains('active')) return;
+  
+        isSelecting = true;
+        const rect = videoPlaceholder.getBoundingClientRect();
+        startX = event.clientX - rect.left;
+        startY = event.clientY - rect.top;
+  
+        console.log('Mouse Down:', startX, startY);
+  
+        roiBox.style.left = `${startX}px`;
+        roiBox.style.top = `${startY}px`;
+        roiBox.style.width = '0px';
+        roiBox.style.height = '0px';
+        roiBox.style.display = 'block';
+      });
+  
+      videoPlaceholder.addEventListener('mousemove', (event) => {
+        if (!isSelecting) return;
+  
+        const rect = videoPlaceholder.getBoundingClientRect();
+        const currentX = event.clientX - rect.left;
+        const currentY = event.clientY - rect.top;
+  
+        const width = Math.abs(currentX - startX);
+        const height = Math.abs(currentY - startY);
+  
+        roiBox.style.left = `${Math.min(currentX, startX)}px`;
+        roiBox.style.top = `${Math.min(currentY, startY)}px`;
+        roiBox.style.width = `${width}px`;
+        roiBox.style.height = `${height}px`;
+  
+        console.log('Mouse Move:', currentX, currentY, 'Width:', width, 'Height:', height);
+      });
+  
+      videoPlaceholder.addEventListener('mouseup', () => {
+        if (isSelecting) {
+          isSelecting = false;
+          const roi = {
+            x: parseInt(roiBox.style.left, 10),
+            y: parseInt(roiBox.style.top, 10),
+            width: parseInt(roiBox.style.width, 10),
+            height: parseInt(roiBox.style.height, 10),
+          };
+          console.log('Selected ROI:', roi);
+          alert(`Selected ROI: ${JSON.stringify(roi)}`);
+          roiBox.style.display = 'block';
+        }
+      });
+    });
+  
+   // Exposure and Camera Management
+    document.addEventListener('DOMContentLoaded', function () {
+      const video = document.getElementById('video-stream');
+      const autoExposure = document.getElementById('autoExposure');
+      const manualExposure = document.getElementById('manualExposure');
+      const exposureSlider = document.getElementById('exposureSlider');
+      let mediaStream;
+  
+      async function startCamera() {
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          video.srcObject = mediaStream;
+        } catch (error) {
+          console.error('Error accessing the camera:', error);
+        }
+      }
+  
+      function setAutoExposure() {
+        const videoTrack = mediaStream.getVideoTracks()[0];
+        const capabilities = videoTrack.getCapabilities();
+        if (capabilities.exposureMode) {
+          videoTrack.applyConstraints({
+            advanced: [{ exposureMode: 'continuous' }]
+          }).catch(e => console.error('Error setting auto exposure:', e));
+        } else {
+          console.log('Auto exposure not supported');
+        }
+      }
+  
+      function setManualExposure(value) {
+        const videoTrack = mediaStream.getVideoTracks()[0];
+        const capabilities = videoTrack.getCapabilities();
+        if (capabilities.exposureTime) {
+          videoTrack.applyConstraints({
+            advanced: [{ exposureTime: value }]
+          }).catch(e => console.error('Error setting manual exposure:', e));
+        } else {
+          console.log('Manual exposure not supported');
+        }
+      }
+  
+      autoExposure.addEventListener('change', () => {
+        if (autoExposure.checked) {
+          exposureSlider.disabled = true;
+          setAutoExposure();
+        }
+      });
+  
+      manualExposure.addEventListener('change', () => {
+        if (manualExposure.checked) {
+          exposureSlider.disabled = false;
+          setManualExposure(exposureSlider.value);
+        }
+      });
+  
+      exposureSlider.addEventListener('input', () => {
+        if (manualExposure.checked) {
+          setManualExposure(exposureSlider.value);
+        }
+      });
+  
+      startCamera();
+    });
+  
+    // Initialize the camera on page load
+    startCamera();
+  
+     // Helper function to handle fetch errors
+     function handleResponse(response) {
+      if (!response.ok) {
+          return response.json().then(error => {
+              throw new Error(error.message || 'An error occurred.');
+          });
+      }
+      return response.json();
+   }
+  
+   function showAlert(message, type = "info") {
+      alert(`[${type.toUpperCase()}] ${message}`);
+   }
+  
+   function startRecording() {
+      fetch('/start_recording', { method: 'POST' })
+          .then(handleResponse)
+          .then(data => showAlert(data.status, "success"))
+          .catch(error => showAlert(error.message, "error"));
+   }
+  
+   function stopRecording() {
+      fetch('/stop_recording', { method: 'POST' })
+          .then(handleResponse)
+          .then(data => showAlert(data.status, "success"))
+          .catch(error => showAlert(error.message, "error"));
+   }
+  
+  
+   function setExposure(event) {
+      event.preventDefault();
+      const exposure = document.getElementById('exposure').value;
+      fetch('/set_exposure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ exposure })
+      })
+          .then(handleResponse)
+          .then(data => showAlert(data.status, "success"))
+          .catch(error => showAlert(error.message, "error"));
+   }
+  
+   function setROI() {
+      const x = document.getElementById('roi-x').value;
+      const y = document.getElementById('roi-y').value;
+      const w = document.getElementById('roi-w').value;
+      const h = document.getElementById('roi-h').value;
+  
+      fetch('/set_roi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ x, y, w, h })
+      })
+          .then(handleResponse)
+          .then(data => {
+              showAlert(data.status, "success");
+              const roiElement = document.getElementById('roi-selection');
+              roiElement.style.left = `${x}px`;
+              roiElement.style.top = `${y}px`;
+              roiElement.style.width = `${w}px`;
+              roiElement.style.height = `${h}px`;
+              roiElement.style.display = 'block';
+          })
+          .catch(error => showAlert(error.message, "error"));
+   }  
+ </script>
+    <script src="https://cdn.jsdelivr.net/npm/@popperjs/core@2.11.8/dist/umd/popper.min.js" integrity="sha384-I7E8VVD/ismYTF4hNIPjVp/Zjvgyol6VFvRkX/vR+Vc4jQkC+hVqc2pM8ODewa9r" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
